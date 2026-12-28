@@ -5,6 +5,8 @@ $dbname = getenv('DB_NAME') ?: 'poker_club';
 $username = getenv('DB_USER');
 $password = getenv('DB_PASS');
 
+PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false,
+    
 try {
     $dsn = "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4";
     $pdo = new PDO($dsn, $username, $password, [
