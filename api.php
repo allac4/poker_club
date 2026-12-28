@@ -23,15 +23,23 @@ function getTournament(PDO $pdo, int $id): array {
 }
 
 function computeRemaining(array $t): int {
-    if ($t['level_paused_at']) {
+    if (!empty($t['level_paused_at'])) {
         return max(0, (int)$t['level_remaining_sec']);
     }
-    if (!$t['level_started_at']) {
-        return (int)$t['level_remaining_sec'] ?: (int)$t['level_duration_sec'] ?: 600;
+    if (empty($t['level_started_at'])) {
+        return max(0, (int)$t['level_remaining_sec'] ?: (int)$t['level_duration_sec'] ?: 600);
     }
-    $elapsed = time() - strtotime($t['level_started_at']);
-    return max(0, (int)$t['level_remaining_sec'] - $elapsed);
+    $started = strtotime($t['level_started_at']);
+    $now = time();
+    // защита от расхождения часов: если старт в будущем — считаем, что только что стартовали
+    if ($started > $now) {
+        $started = $now;
+    }
+    $elapsed = $now - $started;
+    $rem = (int)$t['level_remaining_sec'] - $elapsed;
+    return max(0, $rem);
 }
+
 
 function getLevels(PDO $pdo, int $tournamentId): array {
     $st = $pdo->prepare("SELECT * FROM tournament_levels WHERE tournament_id = ? ORDER BY level_number");
@@ -48,10 +56,12 @@ function getLevelByNum(PDO $pdo, int $tournamentId, int $num): ?array {
 function startLevel(PDO $pdo, int $tid, int $levelNum): void {
     $lvl = getLevelByNum($pdo, $tid, $levelNum);
     $dur = $lvl ? (int)$lvl['duration_sec'] : 600;
-    $pdo->prepare("UPDATE tournaments SET current_level = ?, level_started_at = NOW(), level_paused_at = NULL, level_remaining_sec = ?, level_duration_sec = ? WHERE id = ?")
-        ->execute([$levelNum, $dur, $dur, $tid]);
+    if ($dur <= 0) $dur = 600;
+    // записываем время старта через PHP, чтобы часовой пояс совпадал с time()
+    $now = date('Y-m-d H:i:s');
+    $pdo->prepare("UPDATE tournaments SET current_level = ?, level_started_at = ?, level_paused_at = NULL, level_remaining_sec = ?, level_duration_sec = ? WHERE id = ?")
+        ->execute([$levelNum, $now, $dur, $dur, $tid]);
 }
-
 function recalcPlaces(PDO $pdo, int $tid): void {
     $tot = (int)$pdo->query("SELECT COUNT(*) FROM tournament_registrations WHERE tournament_id = $tid")->fetchColumn();
     $rows = $pdo->query("SELECT id FROM tournament_results WHERE tournament_id = $tid ORDER BY id ASC")->fetchAll(PDO::FETCH_COLUMN);
@@ -247,16 +257,19 @@ switch ($action) {
         ]);
     }
 
-    case 'timer_start': {
-        $tid = (int)($_POST['tournament_id'] ?? 0);
-        $t = getTournament($pdo, $tid);
-        if ($t['level_paused_at']) {
-            $pdo->prepare("UPDATE tournaments SET level_started_at = NOW(), level_paused_at = NULL WHERE id = ?")->execute([$tid]);
-        } elseif (!$t['level_started_at']) {
-            startLevel($pdo, $tid, (int)$t['current_level']);
-        }
-        ok();
+case 'timer_start': {
+    $tid = (int)($_POST['tournament_id'] ?? 0);
+    $t = getTournament($pdo, $tid);
+    if (!empty($t['level_paused_at'])) {
+        // возобновляем с сохранённого remaining
+        $now = date('Y-m-d H:i:s');
+        $pdo->prepare("UPDATE tournaments SET level_started_at = ?, level_paused_at = NULL WHERE id = ?")
+            ->execute([$now, $tid]);
+    } elseif (empty($t['level_started_at'])) {
+        startLevel($pdo, $tid, (int)$t['current_level']);
     }
+    ok();
+}
 
     case 'timer_pause': {
         $tid = (int)($_POST['tournament_id'] ?? 0);
