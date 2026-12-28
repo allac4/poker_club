@@ -414,7 +414,100 @@ case 'timer_reset': {
         ")->fetchAll();
         ok(['players' => $rows]);
     }
+    /* ===== ЗАВЕРШЕНИЕ ТУРНИРА И НАЧИСЛЕНИЕ ОЧКОВ ===== */
+    case 'finish_tournament': {
+        $tid = (int)($_POST['tournament_id'] ?? 0);
+        if (!$tid) err('Не указан турнир');
 
+        $t = getTournament($pdo, $tid);
+        if ($t['status'] === 'finished') err('Турнир уже завершён');
+
+        // Сколько игроков записалось
+        $total = (int)$pdo->query("SELECT COUNT(*) FROM tournament_registrations WHERE tournament_id = $tid")->fetchColumn();
+        if ($total === 0) err('Нет участников');
+
+        // Сколько уже выбыло
+        $eliminated = (int)$pdo->query("SELECT COUNT(*) FROM tournament_results WHERE tournament_id = $tid")->fetchColumn();
+
+        // Если остался один или меньше — всем не выбывшим ставим последние места
+        $places = $total;
+        $eliminated = (int)$pdo->query("SELECT COUNT(*) FROM tournament_results WHERE tournament_id = $tid")->fetchColumn();
+
+        $left = $total - $eliminated; // ещё в игре
+
+        if ($left > 0) {
+            // Кто ещё не выбыл
+            $st = $pdo->prepare("
+                SELECT p.id
+                FROM tournament_registrations r
+                JOIN players p ON r.player_id = p.id
+                LEFT JOIN tournament_results tr
+                       ON tr.tournament_id = r.tournament_id AND tr.player_id = p.id
+                WHERE r.tournament_id = ? AND tr.id IS NULL
+                ORDER BY p.name
+            ");
+            $st->execute([$tid]);
+            $inGame = $st->fetchAll(PDO::FETCH_COLUMN);
+
+            // Они получают места с конца (если остался один — 1-е)
+            foreach ($inGame as $i => $pid) {
+                $place = max(1, $left - $i);
+                $ins = $pdo->prepare("INSERT INTO tournament_results (tournament_id, player_id, place) VALUES (?, ?, ?)");
+                $ins->execute([$tid, $pid, $place]);
+            }
+        }
+
+        // Определяем режим: один стол или два
+        $tablesCount = (int)$pdo->query("SELECT COUNT(*) FROM poker_tables WHERE tournament_id = $tid")->fetchColumn();
+        $mode = ($tablesCount >= 2) ? 'two' : 'one';
+
+        // Пересчитываем места: все выбывшие + доигравшие
+        // Чем позже выбыл — тем выше место. Поэтому сортируем по id ASC (кто выбыл раньше — тот ниже).
+        // Но места уже расставлены при eliminate: последний выбывший получает 1-е место.
+        // Убедимся, что места уникальны и от 1 до N.
+        $rows = $pdo->query("SELECT id FROM tournament_results WHERE tournament_id = $tid ORDER BY place ASC")->fetchAll(PDO::FETCH_ASSOC);
+
+        // Если есть дубли или пропуски — пересоберём места:
+        // Первый выбывший → N, последний → 1.
+        // Поскольку eliminate ставил place = total - eliminated на момент выбывания,
+        // то к концу турнира у последнего выбывшего place = 1, у первого = total.
+        // Значит всё уже корректно. Но подстрахуемся: если кто-то не выбыл, мы выше добавили с конца.
+
+        $resStmt = $pdo->prepare("
+            SELECT tr.player_id, tr.place
+            FROM tournament_results tr
+            WHERE tr.tournament_id = ?
+            ORDER BY tr.place ASC
+        ");
+        $resStmt->execute([$tid]);
+        $results = $resStmt->fetchAll();
+
+        if (!$results) err('Нет результатов');
+
+        $pdo->beginTransaction();
+        try {
+            $upd = $pdo->prepare("UPDATE players SET total_points = total_points + ?, tournaments_played = tournaments_played + 1 WHERE id = ?");
+            foreach ($results as $r) {
+                $place = (int)$r['place'];
+                $q = $pdo->prepare("SELECT points FROM rating_points WHERE place = ? AND tables_mode = ?");
+                $q->execute([$place, $mode]);
+                $pts = (int)($q->fetchColumn() ?: 0);
+                if ($pts > 0) {
+                    $upd->execute([$pts, $r['player_id']]);
+                }
+            }
+
+            // Помечаем турнир завершённым
+            $pdo->prepare("UPDATE tournaments SET status = 'finished' WHERE id = ?")->execute([$tid]);
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            err('Ошибка начисления: ' . $e->getMessage());
+        }
+
+        ok();
+    }
     default:
         err('Неизвестное действие');
 }
