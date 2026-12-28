@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "*.php", "use": "vercel-php@0.7.3" },
+    { "src": "{css,js,img}/**/*", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/(css|js|img)/(.*)", "dest": "/$1/$2" },
+    { "src": "/(.*)\\.php", "dest": "/$1.php" },
+    { "src": "/", "dest": "/index.php" },
+    { "src": "/(.*)", "dest": "/$1.php" }
+  ]
+}
