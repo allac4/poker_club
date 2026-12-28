@@ -10,7 +10,8 @@ try {
     $options = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false
+        PDO::MYSQL_ATTR_SSL_CA => __DIR__ . '/isrgrootx1.pem',
+        PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false,
     ];
     $pdo = new PDO($dsn, $username, $password, $options);
     $pdo->exec("SET time_zone = '+03:00'");
