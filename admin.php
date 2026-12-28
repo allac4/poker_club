@@ -169,18 +169,19 @@ $tournaments = $pdo->query("
                     <div class="ts-blinds" id="ts-blinds">100 / 200</div>
                     <div class="ts-next" id="ts-next">Следующий: 200 / 400</div>
 
-                    <div class="ts-controls">
-                        <button class="btn" onclick="timerAction('timer_start')">Старт</button>
-                        <button class="btn btn-outline" onclick="timerAction('timer_pause')">Пауза</button>
-                        <button class="btn btn-outline" onclick="timerAction('timer_reset')">Сброс</button>
-                        <button class="btn btn-outline" onclick="timerAction('level_prev')">← Уровень</button>
-                        <button class="btn btn-outline" onclick="timerAction('level_next')">Уровень →</button>
-                        <div class="ts-duration">
-                            <input type="number" id="ts-duration" value="10" min="1" step="1">
-                            <span>мин</span>
-                            <button class="btn btn-outline btn-sm" onclick="setTsDuration()">Задать</button>
-                        </div>
-                    </div>
+<div class="ts-controls">
+    <button class="btn" onclick="timerAction('timer_start')">Старт</button>
+    <button class="btn btn-outline" onclick="timerAction('timer_pause')">Пауза</button>
+    <button class="btn btn-outline" onclick="timerAction('timer_reset')">Сброс</button>
+    <button class="btn btn-outline" onclick="timerAction('level_prev')">← Уровень</button>
+    <button class="btn btn-outline" onclick="timerAction('level_next')">Уровень →</button>
+    <div class="ts-duration">
+        <input type="number" id="ts-duration" value="10" min="1" step="1">
+        <span>мин</span>
+        <button class="btn btn-outline btn-sm" onclick="setTsDuration()">Задать</button>
+    </div>
+    <button class="btn btn-danger" onclick="finishTournament()">Завершить турнир</button>
+</div>
                 </div>
 
                 <aside class="ts-players">
