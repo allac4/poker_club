@@ -478,7 +478,18 @@ async function awardRating(mode) {
         loadRating();
     } catch (e) { alert(e.message); }
 }
-
+async function finishTournament() {
+    if (!currentTournament) return;
+    if (!confirm('Завершить турнир? Очки будут начислены по регламенту, турнир станет завершённым.')) return;
+    try {
+        await api('finish_tournament', { tournament_id: currentTournament });
+        alert('Турнир завершён, очки начислены');
+        closeTableScreen();
+        location.reload();
+    } catch (e) {
+        alert(e.message);
+    }
+}
 /* ====== СТАРТ ====== */
 document.addEventListener('DOMContentLoaded', () => {
     loadRating();
