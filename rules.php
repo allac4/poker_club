@@ -1,25 +1,35 @@
-<?php require 'auth.php'; ?>
+<?php
+require 'db.php';
+require 'auth.php';
+?>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Регламент — Чек Проигрыш</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 <div class="container">
     <header>
         <div class="header-inner">
-            <a href="index.php" class="logo-wrap">
-                <img src="img/logo.jpg" alt="Чек Проигрыш">
+            <a href="/index.php" class="logo-wrap">
+                <img src="/img/logo.jpg" alt="Чек Проигрыш">
                 <div class="brand-text"><strong>Чек</strong><span>Проигрыш</span></div>
             </a>
             <nav>
-                <a href="index.php">Главная</a>
-                <a href="rules.php" class="active">Регламент</a>
-                <a href="venue.php">Место</a>
-                <?php if (isAdmin()): ?><a href="admin.php">Админка</a><?php endif; ?>
+                <a href="/index.php">Главная</a>
+                <a href="/rules.php" class="active">Регламент</a>
+                <a href="/venue.php">Место</a>
+                <?php if (isAdmin()): ?><a href="/admin.php">Админка</a><?php endif; ?>
+                <?php if (isLoggedIn()): ?>
+                    <span class="user-info">Привет, <a href="/profile.php"><?= htmlspecialchars($_SESSION['username']) ?></a></span>
+                    <a href="/logout.php" style="color:var(--accent)">Выход</a>
+                <?php else: ?>
+                    <a href="/login.php">Вход</a>
+                    <a href="/register.php" class="btn-nav">Регистрация</a>
+                <?php endif; ?>
             </nav>
         </div>
     </header>
@@ -152,13 +162,6 @@
                             <span class="blind-cell-values"><?= number_format($sb,0,',',' ') ?> / <?= number_format($bb,0,',',' ') ?></span>
                             <span class="blind-cell-time">10 минут</span>
                         </div>
-                        <?php if ($num === 5 || $num === 10): ?>
-                            <div class="blind-cell blind-cell-break">
-                                <span class="blind-cell-level">Перерыв на укрупнение</span>
-                                <span class="blind-cell-values">5–10 минут</span>
-                                <span class="blind-cell-time">на усмотрение игроков</span>
-                            </div>
-                        <?php endif; ?>
                     <?php endforeach; ?>
                 </div>
                 <p style="margin-top:24px">По итогу игры начисляется рейтинг в соответствии с вашим выбыванием со стола.</p>
@@ -216,6 +219,6 @@
         </div>
     </footer>
 </div>
-<script src="js/animations.js"></script>
+<script src="/js/animations.js"></script>
 </body>
 </html>
