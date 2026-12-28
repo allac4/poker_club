@@ -271,22 +271,22 @@ case 'timer_start': {
     ok();
 }
 
-    case 'timer_pause': {
-        $tid = (int)($_POST['tournament_id'] ?? 0);
-        $t = getTournament($pdo, $tid);
-        $rem = computeRemaining($t);
-        $pdo->prepare("UPDATE tournaments SET level_remaining_sec = ?, level_paused_at = NOW(), level_started_at = NULL WHERE id = ?")
-            ->execute([$rem, $tid]);
-        ok();
-    }
+case 'timer_pause': {
+    $tid = (int)($_POST['tournament_id'] ?? 0);
+    $t = getTournament($pdo, $tid);
+    $rem = computeRemaining($t);
+    $now = date('Y-m-d H:i:s');
+    $pdo->prepare("UPDATE tournaments SET level_remaining_sec = ?, level_paused_at = ?, level_started_at = NULL WHERE id = ?")
+        ->execute([$rem, $now, $tid]);
+    ok();
+}
 
-    case 'timer_reset': {
-        $tid = (int)($_POST['tournament_id'] ?? 0);
-        $pdo->prepare("UPDATE tournaments SET current_level = 1, level_started_at = NULL, level_paused_at = NULL, level_remaining_sec = 600, level_duration_sec = 600 WHERE id = ?")
-            ->execute([$tid]);
-        ok();
-    }
-
+case 'timer_reset': {
+    $tid = (int)($_POST['tournament_id'] ?? 0);
+    $pdo->prepare("UPDATE tournaments SET current_level = 1, level_started_at = NULL, level_paused_at = NULL, level_remaining_sec = 600, level_duration_sec = 600 WHERE id = ?")
+        ->execute([$tid]);
+    ok();
+}
     case 'timer_set_duration': {
         $tid = (int)($_POST['tournament_id'] ?? 0);
         $minutes = max(1, (int)($_POST['minutes'] ?? 10));
