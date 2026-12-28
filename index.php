@@ -1,6 +1,12 @@
 <?php
 require 'db.php';
 require 'auth.php';
+$topPlayers = $pdo->query("
+    SELECT p.id, p.name, p.total_points, p.tournaments_played
+    FROM players p
+    ORDER BY p.total_points DESC, p.tournaments_played DESC, p.name ASC
+    LIMIT 10
+")->fetchAll();
 
 $totalTournaments = $pdo->query("SELECT COUNT(*) FROM tournaments WHERE status = 'finished'")->fetchColumn();
 $totalPlayers = $pdo->query("SELECT COUNT(*) FROM players")->fetchColumn();
