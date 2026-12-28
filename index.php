@@ -139,7 +139,27 @@ if (isLoggedIn()) {
             <?php endif; ?>
         </div>
     </div>
+<div class="section-header col-full reveal" style="margin-top:100px">
+    <span class="index">03 — Рейтинг</span>
+    <h2>Топ игроков</h2>
+</div>
 
+<div class="top-players col-full reveal">
+    <?php if (empty($topPlayers)): ?>
+        <p style="color:var(--text-muted)">Пока нет игроков с очками.</p>
+    <?php else: ?>
+        <div class="top-players-list">
+            <?php foreach ($topPlayers as $i => $p): ?>
+                <div class="top-player-row <?= $i === 0 ? 'top-player-first' : '' ?>">
+                    <span class="top-place"><?= $i + 1 ?></span>
+                    <span class="top-name"><?= htmlspecialchars($p['name']) ?></span>
+                    <span class="top-tournaments"><?= (int)$p['tournaments_played'] ?> турн.</span>
+                    <span class="top-points"><?= (int)$p['total_points'] ?></span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</div>
     <footer>
         <div class="footer-inner">
             <span>© <?= date('Y') ?> Чек Проигрыш</span>
